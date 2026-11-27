@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import MeetingForm from '@/components/MeetingForm';
 import { createMeeting } from '@/lib/actions';
 
-export const metadata: Metadata = { title: 'Plan a meeting' };
+export const metadata: Metadata = { title: 'Plan a meeting', robots: { index: false } };
 
 export default function NewMeetingPage() {
   return (

@@ -7,9 +7,11 @@ import DeleteMeetingButton from './DeleteMeetingButton';
 interface MeetingCardProps {
   meeting: SacramentMeeting;
   isCurrent?: boolean;
+  /** Show Edit and Delete (only for signed-in bishopric members). */
+  canManage?: boolean;
 }
 
-export default function MeetingCard({ meeting, isCurrent = false }: MeetingCardProps) {
+export default function MeetingCard({ meeting, isCurrent = false, canManage = false }: MeetingCardProps) {
   const speakerCount = meeting.speakers.filter((s) => s.type === 'speaker').length;
   const musicCount = meeting.speakers.length - speakerCount;
 
@@ -53,16 +55,20 @@ export default function MeetingCard({ meeting, isCurrent = false }: MeetingCardP
         </div>
       </dl>
       <p className="mt-auto pt-4 text-sm font-medium text-brand">{summary} →</p>
-      {/* relative z-10 lifts these controls above the card's stretched link so they stay clickable. */}
-      <div className="relative z-10 mt-4 flex items-center gap-5 border-t border-line pt-3 text-sm">
-        <Link
-          href={`/meetings/${meeting.id}/edit`}
-          className="font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Edit<span className="sr-only"> meeting on {formatMeetingDate(meeting.date)}</span>
-        </Link>
-        <DeleteMeetingButton id={meeting.id} label={formatMeetingDate(meeting.date)} />
-      </div>
+      {canManage && (
+        <>
+          {/* relative z-10 lifts these controls above the card's stretched link so they stay clickable. */}
+          <div className="relative z-10 mt-4 flex items-center gap-5 border-t border-line pt-3 text-sm">
+            <Link
+              href={`/meetings/${meeting.id}/edit`}
+              className="font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Edit<span className="sr-only"> meeting on {formatMeetingDate(meeting.date)}</span>
+            </Link>
+            <DeleteMeetingButton id={meeting.id} label={formatMeetingDate(meeting.date)} />
+          </div>
+        </>
+      )}
     </article>
   );
 }

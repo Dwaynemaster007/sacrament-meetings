@@ -2,7 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
+import { AuthError } from 'next-auth';
 import { z } from 'zod';
+import { signIn } from '@/auth';
+import { getSession } from '@/lib/session';
 import * as db from '@/lib/meetings-db';
 import type { MeetingType, SpeakerItem } from '@/lib/types';
 import { SPEAKER_ROWS, type MeetingFormState, type MeetingFormValues } from '@/lib/meeting-form';
@@ -198,12 +202,49 @@ function saveFailed(error: unknown, formData: FormData, action: string): Meeting
   };
 }
 
-// ---------- Server Actions ----------
+// ---------- Sign-in ----------
+
+/**
+ * Login form action. Returns a message for the form when sign-in fails; on success signIn()
+ * redirects (by throwing), so that error must be re-thrown rather than caught.
+ */
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData
+): Promise<string | undefined> {
+  await connection(); // Auth.js creates random tokens; this keeps that work at request time
+  try {
+    await signIn('credentials', formData);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return error.type === 'CredentialsSignin'
+        ? 'Invalid email or password.'
+        : 'Something went wrong while signing in. Please try again.';
+    }
+    throw error;
+  }
+}
+
+/**
+ * Every write checks the session on the server. Hiding the buttons isn't enough on its own,
+ * because anyone could still send the request directly.
+ */
+async function requireLeader() {
+  const session = await getSession();
+  if (!session?.user) {
+    throw new Error('Unauthorized: sign in as a bishopric member to change meetings.');
+  }
+  return session;
+}
+
+// ---------- Meeting actions (bishopric only) ----------
 
 export async function createMeeting(
   _prevState: MeetingFormState,
   formData: FormData
 ): Promise<MeetingFormState> {
+  await requireLeader();
+
   const checked = validate(formData);
   if ('state' in checked) return checked.state;
 
@@ -223,6 +264,8 @@ export async function updateMeeting(
   _prevState: MeetingFormState,
   formData: FormData
 ): Promise<MeetingFormState> {
+  await requireLeader();
+
   const meetingId = parseId(id);
   if (meetingId === null) return { message: 'That meeting does not exist.', errors: {} };
 
@@ -242,6 +285,8 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: string): Promise<void> {
+  await requireLeader();
+
   const meetingId = parseId(id);
   if (meetingId === null) throw new Error('Invalid meeting id.');
 

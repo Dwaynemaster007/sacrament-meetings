@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import NavLinks, { type NavLinkItem } from './NavLinks';
 import CurrentDate from './CurrentDate';
+import AuthStatus from './AuthStatus';
 import { WARD_NAME } from '@/lib/meeting-utils';
 
 const links: NavLinkItem[] = [
@@ -29,7 +30,12 @@ export default function Header() {
             </Suspense>
           </p>
         </div>
-        <NavLinks links={links} ariaLabel="Main" />
+        <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+          <NavLinks links={links} ariaLabel="Main" />
+          <Suspense fallback={null}>
+            <AuthStatus />
+          </Suspense>
+        </div>
       </div>
     </header>
   );

@@ -7,7 +7,7 @@ import { getMeetingById } from '@/lib/meetings-db';
 import { meetingToFormValues } from '@/lib/meeting-form';
 import { formatMeetingDate } from '@/lib/meeting-utils';
 
-export const metadata: Metadata = { title: 'Edit meeting' };
+export const metadata: Metadata = { title: 'Edit meeting', robots: { index: false } };
 
 type Params = Promise<{ id: string }>;
 

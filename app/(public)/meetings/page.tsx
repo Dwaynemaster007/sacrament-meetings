@@ -5,8 +5,12 @@ import MeetingSearch from '@/components/MeetingSearch';
 import Pagination from '@/components/Pagination';
 import { getMeetings, getMeetingsTotalPages } from '@/lib/meetings-db';
 import { getMostRecentSunday } from '@/lib/meeting-utils';
+import { getSession } from '@/lib/session';
 
-export const metadata: Metadata = { title: 'All meetings' };
+export const metadata: Metadata = {
+  title: 'All meetings',
+  description: 'Search past and upcoming sacrament meeting programs by speaker, leader or meeting type.',
+};
 
 interface MeetingsPageProps {
   searchParams: Promise<{ query?: string; page?: string }>;
@@ -20,10 +24,13 @@ export default async function MeetingsPage({ searchParams }: MeetingsPageProps) 
   const currentPage = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   // Both queries are independent, so run them at the same time.
-  const [meetings, totalPages] = await Promise.all([
+  const [meetings, totalPages, session] = await Promise.all([
     getMeetings(query, currentPage),
     getMeetingsTotalPages(query),
+    getSession(),
   ]);
+  // Planning tools are only shown to signed-in bishopric members (the actions check this too).
+  const canManage = Boolean(session?.user);
   const thisSunday = getMostRecentSunday();
 
   return (
@@ -35,12 +42,14 @@ export default async function MeetingsPage({ searchParams }: MeetingsPageProps) 
             Select a Sunday to view its full program. Meetings are listed newest first.
           </p>
         </div>
-        <Link
-          href="/meetings/new"
-          className="rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Plan a meeting
-        </Link>
+        {canManage && (
+          <Link
+            href="/meetings/new"
+            className="rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Plan a meeting
+          </Link>
+        )}
       </div>
 
       <MeetingSearch />
@@ -67,7 +76,7 @@ export default async function MeetingsPage({ searchParams }: MeetingsPageProps) 
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {meetings.map((meeting) => (
             <li key={meeting.id}>
-              <MeetingCard meeting={meeting} isCurrent={meeting.date === thisSunday} />
+              <MeetingCard meeting={meeting} isCurrent={meeting.date === thisSunday} canManage={canManage} />
             </li>
           ))}
         </ul>
